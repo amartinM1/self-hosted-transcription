@@ -1,0 +1,60 @@
+x-gpu: &gpu
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: all
+            capabilities: [gpu]
+
+services:
+  speaches:
+    image: ghcr.io/speaches-ai/speaches:latest-cuda
+    restart: unless-stopped
+    ports: ["8000:8000"]
+    environment:
+      - WHISPER__INFERENCE_DEVICE=cuda
+      - WHISPER__COMPUTE_TYPE=float16
+    volumes:
+      - ./models:/home/ubuntu/.cache/huggingface/hub
+    <<: *gpu
+
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    restart: unless-stopped
+    ports: ["8096:8096"]
+    volumes:
+      - ./jellyfin-config:/config
+      - ${MEDIA_DIR}:/media
+    <<: *gpu
+
+  subgen:
+    image: mccloud/subgen:latest
+    restart: unless-stopped
+    ports: ["9000:9000"]
+    environment:
+      - TRANSCRIBE_DEVICE=gpu
+      - WHISPER_MODEL=large-v3-turbo
+      - CONCURRENT_TRANSCRIPTIONS=1
+      - PROCADDEDMEDIA=True
+      - PROCMEDIAONPLAY=False
+      - JELLYFINSERVER=http://jellyfin:8096
+      - JELLYFINTOKEN=${JELLYFIN_API_KEY}
+    volumes:
+      - ${MEDIA_DIR}:/media
+      - ./models:/subgen/models
+    <<: *gpu
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    restart: unless-stopped
+    ports: ["5678:5678"]
+    environment:
+      - GENERIC_TIMEZONE=${TZ}
+      - NODES_EXCLUDE=[]
+      - N8N_RESTRICT_FILE_ACCESS_TO=/files
+      - N8N_DEFAULT_BINARY_DATA_MODE=filesystem
+    volumes:
+      - ./n8n-data:/home/node/.n8n
+      - ./inbox:/files/inbox
+      - ./transcripts:/files/transcripts

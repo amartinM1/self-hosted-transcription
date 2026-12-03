@@ -1,0 +1,8 @@
+.env
+models/
+n8n-data/
+jellyfin-config/
+inbox/*
+transcripts/*
+!inbox/.gitkeep
+!transcripts/.gitkeep
