@@ -11,7 +11,7 @@ services:
   speaches:
     image: ghcr.io/speaches-ai/speaches:latest-cuda
     restart: unless-stopped
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]
     environment:
       - WHISPER__INFERENCE_DEVICE=cuda
       - WHISPER__COMPUTE_TYPE=float16
@@ -22,7 +22,7 @@ services:
   jellyfin:
     image: jellyfin/jellyfin:latest
     restart: unless-stopped
-    ports: ["8096:8096"]
+    ports: ["127.0.0.1:8096:8096"]
     volumes:
       - ./jellyfin-config:/config
       - ${MEDIA_DIR}:/media
@@ -31,7 +31,7 @@ services:
   subgen:
     image: mccloud/subgen:latest
     restart: unless-stopped
-    ports: ["9000:9000"]
+    ports: ["127.0.0.1:9000:9000"]
     environment:
       - TRANSCRIBE_DEVICE=gpu
       - WHISPER_MODEL=large-v3-turbo
@@ -48,10 +48,10 @@ services:
   n8n:
     image: docker.n8n.io/n8nio/n8n:latest
     restart: unless-stopped
-    ports: ["5678:5678"]
+    ports: ["127.0.0.1:5678:5678"]
     environment:
       - GENERIC_TIMEZONE=${TZ}
-      - NODES_EXCLUDE=[]
+      - NODES_EXCLUDE=["n8n-nodes-base.executeCommand"]  # Local File Trigger on, Execute Command off
       - N8N_RESTRICT_FILE_ACCESS_TO=/files
       - N8N_DEFAULT_BINARY_DATA_MODE=filesystem
     volumes:
